@@ -63,7 +63,8 @@ ol{margin:0;padding-left:1.4em;font-size:15px}li{margin:3px 0}h2{font:500 18px/1
  <div class="g"><button class="main" id="h-make"><svg viewBox="0 0 18 18"><rect x="6.500" y="1.500" width="5" height="9" rx="2.500"/><path d="M3.500 8.500a5.500 5.500 0 0 0 11 0M9 14v2.500"/></svg>紙に録音する</button><button id="h-hear"><svg viewBox="0 0 18 18"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4M5 7h8M5 9h8M5 11h8"/></svg>紙の音を聞く</button></div></div>
 </main>
 <style>
-.seg.two{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg.two label:nth-child(3){border-left:0}.seg.two label:nth-child(n+3){border-top:1px solid var(--line)}.seg label:has(:disabled){opacity:.38;cursor:default}
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 textarea{width:100%;font:18px/1.5 "Shippori Mincho",serif;color:inherit;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#fff;resize:none;display:block}
 #rec.on{background:var(--red)!important;border-color:var(--red)!important}
 #bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--red)}
@@ -74,12 +75,13 @@ textarea{width:100%;font:18px/1.5 "Shippori Mincho",serif;color:inherit;border:1
   <button class="main first" id="rec"><svg viewBox="0 0 18 18"><rect x="6.500" y="1.500" width="5" height="9" rx="2.500"/><path d="M3.500 8.500a5.500 5.500 0 0 0 11 0M9 14v2.500"/></svg><span>声を録音する</span></button>
   <div id="bar" hidden><i></i></div>
   <p class="msg" id="m0" role="status" hidden></p>
-  <div class="row"><label class="b"><svg viewBox="0 0 18 18"><path d="M6 14V4l9-2v10"/><circle cx="4" cy="14" r="2"/><circle cx="13" cy="12" r="2"/></svg>曲や音を選ぶ<input class="v" type="file" id="song-file" accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.flac,.aif,.aiff"></label></div>
+  <div class="row"><label class="b"><svg viewBox="0 0 18 18"><rect x="2" y="4" width="10" height="10" rx="1.500"/><path d="M12 8l4-2.500v7L12 10"/></svg>動画からつくる<input class="v" type="file" id="movie" accept="video/*"></label><label class="b"><svg viewBox="0 0 18 18"><path d="M6 14V4l9-2v10"/><circle cx="4" cy="14" r="2"/><circle cx="13" cy="12" r="2"/></svg>曲や音を選ぶ<input class="v" type="file" id="song-file" accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.flac,.aif,.aiff"></label></div>
   <p class="note" id="songname">見本の曲が入っています</p>
+  <div id="mom" hidden><label class="lab" for="moment"><span>写真にする瞬間</span><span id="mom-t"></span></label><input type="range" id="moment" min="0" max="1" step="0.05" value="0"></div>
+  <div id="cut"><label class="lab" for="start"><span>紙に入れる音</span><span id="range"></span></label><input type="range" id="start" min="0" max="0" step="0.1" value="0"></div>
   <div><label class="lab" for="title"><span>紙に書く言葉</span><span>3行まで</span></label><textarea id="title" rows="3" maxlength="90"></textarea></div>
-  <fieldset><legend>紙のデザイン</legend><div class="seg two"><label><input class="v" type="radio" name="look" id="look-xmas" value="xmas"><b>クリスマス</b></label><label><input class="v" type="radio" name="look" id="look-photo" value="photo"><b>写真</b></label><label><input class="v" type="radio" name="look" id="look-plain" value="plain"><b>無地</b></label></div><label class="b" id="pic-b" hidden style="margin-top:10px;width:100%"><span>写真を選ぶ</span><input class="v" type="file" id="pic" accept="image/*"></label></fieldset>
+  <fieldset><legend>紙のデザイン</legend><div class="seg two"><label><input class="v" type="radio" name="look" id="look-xmas" value="xmas"><b>クリスマス</b></label><label><input class="v" type="radio" name="look" id="look-plain" value="plain"><b>無地</b></label><label><input class="v" type="radio" name="look" id="look-grain" value="grain"><b>写真・粒</b><small>写真らしさが残る</small></label><label><input class="v" type="radio" name="look" id="look-photo" value="photo"><b>写真・線</b><small>版画のように</small></label></div><label class="b" id="pic-b" hidden style="margin-top:10px;width:100%"><span>写真を選ぶ</span><input class="v" type="file" id="pic" accept="image/*"></label></fieldset>
   <fieldset><legend>1枚に入る長さ</legend><div class="seg" id="modes"></div></fieldset>
-  <div id="cut"><label class="lab" for="start"><span>切り取る場所</span><span id="range"></span></label><input type="range" id="start" min="0" max="0" step="0.1" value="0"></div>
   <div class="row"><button id="hear"><svg viewBox="0 0 18 18"><path d="M5 3l10 6-10 6z"/></svg><span>紙の音を聴く</span></button><button class="main" id="save-sns">画像で送る</button></div>
   <div class="row"><button id="save-pdf">印刷用PDF</button><button id="save-png">印刷用画像</button><button id="to-screen">画面に映す</button></div>
   <p class="msg" id="m1" role="status"></p><div id="hold"></div>
@@ -150,18 +152,19 @@ function prepare(x,m){const g=geo(m);let y=curve(band(x,130,g.b),g.b);const e=y.
 // ---- 紙面 ----
 const crc=b=>{let c=0x5a;for(const v of b){c^=v?0x80:0;c=c&0x80?(c<<1^0x07)&255:c<<1&255}return c};
 const bitsOf=(v,n)=>Array.from({length:n},(_,i)=>v>>(n-1-i)&1);
-function meta(m,rows){const b=[...bitsOf(7,4),...bitsOf(m,2),...bitsOf(rows,8)];return[...b,...bitsOf(crc(b),8)]}
+function meta(m,rows,v=7){const b=[...bitsOf(v,4),...bitsOf(m,2),...bitsOf(rows,8)];return[...b,...bitsOf(crc(b),8)]}
 const MX=34.6,MC=3.2,MY=279.5,MH=4;
-function plan(x,m,look='plain'){const g=geo(m),sig=new Float32Array(g.data*g.hop+g.n),k=g.data,used=Math.min(k,Math.max(1,Math.ceil((x.length-(g.n-g.hop))/g.hop)));  // used = 音が入っている行数
+function plan(x,m,look='plain'){if(look==='grain')return grains(x);const g=geo(m),sig=new Float32Array(g.data*g.hop+g.n),k=g.data,used=Math.min(k,Math.max(1,Math.ceil((x.length-(g.n-g.hop))/g.hop)));  // used = 音が入っている行数
  sig.set(prepare(x,m).subarray(0,sig.length));const rows=Array.from({length:total(k)},()=>new Float32Array(g.n));rows[0]=chirp(g);for(const r of clocks(k))rows[r]=clock(g);
  for(let i=0;i<k;i++){rows[rowOf(i)].set(sig.subarray(i*g.hop,i*g.hop+g.n))}
  const rects=[];for(const[x,y]of MARK){for(const[s,c]of[[9.1,0],[6.5,1],[3.9,0]])rects.push([x-s/2,y-s/2,s,s,c])}
  const yb=Y0+g.p*rows.length;for(const[x,w]of BARS)rects.push([x,Y0-1,w,yb-Y0+2,0]);
  meta(m,used).forEach((b,i)=>rects.push([MX+(i*2+(b?0:1))*MC,MY,MC,MH,0]));
- for(let j=0;j<25;j++)for(let i=0;i<25;i++)if(QR[j*25+i]==='1'){let e=i;while(e<24&&QR[j*25+e+1]==='1')e++;rects.push([QX+i*QS,QY+j*QS,(e-i+1)*QS+.02,QS+.02,0]);i=e}
+ qr(rects);
  return{g,m,rows,rects,k,look}}
 // 紙の隅のQR: https://8viliv8.github.io/shiban
 const QR='1111111011010100101111111100000100101101010100000110111010101001110010111011011101010111111001011101101110101000100110101110110000010001001101010000011111111010101010101111111000000000011001110000000011110010110100111100111010110100010010100010100010101010110111101000001000000110101001101001011111001100101011000110111110111011110001000100101101000101000110110011101010101101001000110010010111110001001010101000010011111111100000000101101011000101011111111000100100101010111100000100010101110001001010111010011100001111110001011101011110100011011100101110101001110011101011010000010100001000110101001111111010111110001111111',QX=166,QY=8.8,QS=16/25;
+const qr=rects=>{for(let j=0;j<25;j++)for(let i=0;i<25;i++)if(QR[j*25+i]==='1'){let e=i;while(e<24&&QR[j*25+e+1]==='1')e++;rects.push([QX+i*QS,QY+j*QS,(e-i+1)*QS+.02,QS+.02,0]);i=e}};
 const AMP=.36;
 // ---- 溝の太さと色で絵を描く。中心線(=音)は動かさない ----
 const tree=(()=>{const T=[[58,122,5,42],[102,184,20,60],[160,240,34,78]],balls=[[92,100],[121,112],[80,136],[108,146],[133,160],[70,176],[97,190],[126,200],[150,212],[62,222],[90,228],[112,222]],snow=[];let z=7;const rnd=()=>(z=z*16807%2147483647)/2147483647;for(let i=0;i<90;i++)snow.push([20+rnd()*170,34+rnd()*230,1.8+rnd()*2.2]);
@@ -170,7 +173,7 @@ const tree=(()=>{const T=[[58,122,5,42],[102,184,20,60],[160,240,34,78]],balls=[
  return(x,y)=>{if(inP(star,x,y))return 3;const d=Math.abs(x-105);if(T.some(([a,b,p,q])=>y>=a&&y<=b&&d<=p+(q-p)*(y-a)/(b-a)))return balls.some(([a,b])=>(a-x)**2+(b-y)**2<36)?2:1;if(d<9&&y>240&&y<259)return 4;return snow.some(([a,b,r])=>(a-x)**2+(b-y)**2<r*r)?5:0}})();
 const LOOKS={plain:{ink:['#000000'],th:[.24],at:()=>0,text:'#000000'},xmas:{ink:['#2b3f78','#0b4f2d','#a8122c','#7c5400','#4a2c12','#1c2d63'],th:[.15,.31,.31,.31,.31,.29],at:tree,text:'#9c1128'}};
 // 写真:暗い所ほど溝を太くする。色は読み取れる暗さに抑える。揺れ幅は少し控えめ(読み取り側が自動で補正)
-let pic=null;const NT=10;
+let pic=null;const NT=16;
 LOOKS.photo={amp:.25,text:'#222222',at(x,y){if(!pic)return 0;const u=Math.min(pic.w-1,Math.max(0,(x-X0)/LEN*pic.w|0)),v=Math.min(pic.h-1,Math.max(0,(y-Y0)/YH*pic.h|0));return pic.c[v*pic.w+u]},th:k=>.1+.4*(k&15)/(NT-1),ink(k){const c=[k>>12&15,k>>8&15,k>>4&15].map(v=>v*17),L=c[0]*.25+c[1]*.5+c[2]*.25,m=L>74?74/L:1;return k?'#'+c.map(v=>Math.round(v*m).toString(16).padStart(2,'0')).join(''):'#2b2b2b'}};
 function setPhoto(d,w,h){const L=new Float32Array(w*h),H=new Uint32Array(256);for(let i=0;i<w*h;i++){L[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;H[L[i]|0]++}const cdf=new Float32Array(256);let q=0;for(let i=0;i<256;i++){q+=H[i];cdf[i]=q/(w*h)}
  // 周りとの差を強めて、顔の陰影を残す
@@ -182,13 +185,39 @@ const inkOf=(K,k)=>typeof K.ink==='function'?K.ink(k):K.ink[k],thOf=(K,k)=>typeo
 const spot=(g,sec)=>{const p=sec*FS,k=Math.min(g.data-1,p/g.hop|0);return{k,x:X0+Math.min(1,(p-k*g.hop)/(g.n-1))*LEN,y:rowY(g,rowOf(k))}};
 function runs(P,r,put){const{g,rows}=P,K=LOOKS[P.look],s=rows[r],d=LEN/(g.n-1),st=d<.05?2:1,y=rowY(g,r),a=g.p*(K.amp||AMP),data=r>2;let i=0;const c=i=>data?K.at(X0+i*d,y):0;
  while(i<g.n-1){const k=c(i);let e=i;while(e<g.n-1&&c(e)===k)e=Math.min(g.n-1,e+st);if(e===i)e=Math.min(g.n-1,i+st);const t=g.p*(data?thOf(K,k):Math.max(.2,thOf(K,k)))/2,Q=[];for(let j=i;;j=Math.min(e,j+st)){Q.push([X0+j*d,y+a*s[j]-t]);if(j===e)break}for(let j=e;;j=Math.max(i,j-st)){Q.push([X0+j*d,y+a*s[j]+t]);if(j===i)break}put(inkOf(K,k),Q);i=e}}
+// ===== 粒:大きさ=写真の濃さ、位置のずれ=音(1粒に2サンプル)。粒ごとに向きを乱して、ずれが模様に見えないようにする =====
+const Q=1.25,GC=138,GR=192,GF=5500,GB=2500,GA=.118,R0=.15,R1=.365,CP=.7;
+const GSEC=(GR-2)*GC*2/GF,turn=Int8Array.from({length:GR*GC*2},(()=>{let z=9;return()=>(z=z*16807%2147483647)&64?1:-1})());
+const cell=(r,c)=>[X0+(LEN-(GC+.5)*Q)/2+(c+.5+(r&1)*.5)*Q,Y0+(r+.5)*Q];
+function resamp(x,f0,f1){const n=Math.floor(x.length*f1/f0),o=new Float32Array(n),r=f0/f1;for(let i=0;i<n;i++){const p=i*r,k=Math.floor(p);let s=0,w=0;for(let j=k-9;j<=k+10;j++){const d=p-j,a=Math.PI*d,u=.5+.5*Math.cos(a/10.5),v=(Math.abs(d)<1e-6?1:Math.sin(a)/a)*u;w+=v;if(j>=0&&j<x.length)s+=x[j]*v}o[i]=s/w}return o}
+function grains(x){const y=resamp(band(prepare(x,3),130,GB),FS,GF),N=(GR-2)*GC*2,used=Math.min(GR-2,Math.max(1,Math.ceil(y.length/GC/2))),rects=[],dots=[],K=LOOKS.photo;
+ for(const[x,y]of MARK)for(const[s,c]of[[9.1,0],[6.5,1],[3.9,0]])rects.push([x-s/2,y-s/2,s,s,c]);
+ meta(3,used,8).forEach((b,i)=>rects.push([MX+(i*2+(b?0:1))*MC,MY,MC,MH,0]));qr(rects);
+ for(let r=0;r<GR;r++)for(let c=0;c<GC;c++){const[a,b]=cell(r,c),i=((r-2)*GC+c)*2,k=K.at(a,b),t=pic?(k&15)/(NT-1):.35,v=j=>{const s=i<0?0:Math.max(-1,Math.min(1,y[i+j]||0));return Math.sign(s)*Math.abs(s)**CP*turn[r*GC*2+c*2+j]*GA*Q};dots.push([a+v(0),b+v(1),Q*Math.sqrt(R0*R0+(R1*R1-R0*R0)*t),K.ink(k)])}
+ return{g:{...geo(3),sec:GSEC},m:3,rects,rows:[],k:GR-2,look:'grain',dots}}
+LOOKS.grain={...LOOKS.photo,grain:true};
+function readGrains(G,W,H,L,px){const h=L.h,[a0,b0]=h(100,140),[a1,b1]=h(110,140),ppm=Math.hypot(a1-a0,b1-b0)/10,V=Math.max(9,Math.min(20,Math.ceil(Q*ppm*1.25))),U=new Float32Array(GR*GC*2),ok=new Uint8Array(GR*GC),Dx=new Float32Array(GC),Dy=new Float32Array(GC),w=new Float32Array(V*V);
+ const one=(r,c,dx,dy)=>{const[x,y]=cell(r,c),o=h(x+dx-Q/2,y+dy-Q/2),e=h(x+dx+Q/2,y+dy-Q/2),f=h(x+dx-Q/2,y+dy+Q/2),ex=(e[0]-o[0])/V,ey=(e[1]-o[1])/V,fx=(f[0]-o[0])/V,fy=(f[1]-o[1])/V;let hi=0,lo=1;for(let j=0;j<V;j++)for(let i=0;i<V;i++){const v=px(o[0]+(i+.5)*ex+(j+.5)*fx,o[1]+(i+.5)*ey+(j+.5)*fy);w[j*V+i]=v;if(v>hi)hi=v;if(v<lo)lo=v}
+  if(hi-lo<.045)return null;const cut=lo+(hi-lo)*.72;let m=0,sx=0,sy=0;for(let j=0;j<V;j++)for(let i=0;i<V;i++){const v=cut-w[j*V+i];if(v>0){m+=v;sx+=v*(i+.5);sy+=v*(j+.5)}}return[(sx/m/V-.5)*Q,(sy/m/V-.5)*Q]};
+ const ex=new Float32Array(GC),ey=new Float32Array(GC),box=(a,v,n)=>{const o=new Float32Array(n),A=new Float64Array(n+1),B=new Float64Array(n+1);for(let i=0;i<n;i++){A[i+1]=A[i]+a[i];B[i+1]=B[i]+v[i]}for(let i=0;i<n;i++){const l=Math.max(0,i-10),r=Math.min(n,i+11);o[i]=(A[r]-A[l])/(B[r]-B[l]+1)}return o};
+ for(let r=0;r<GR;r++)for(let t=0;t<(r?2:4);t++){const val=new Uint8Array(GC);for(let c=0;c<GC;c++){const p=one(r,c,Dx[c],Dy[c]);val[c]=p?1:0;ex[c]=p?p[0]:0;ey[c]=p?p[1]:0;const i=(r*GC+c)*2;ok[r*GC+c]=val[c];U[i]=Dx[c]+ex[c];U[i+1]=Dy[c]+ey[c]}
+  const one1=new Uint8Array(GC).fill(1),a=box(box(ex,val,GC),one1,GC),b=box(box(ey,val,GC),one1,GC),g=t<(r?1:3)?.75:0;for(let c=0;c<GC;c++){Dx[c]+=a[c]*g;Dy[c]+=b[c]*g}}
+ // 紙の反り = ずれの周辺平均。向きを乱してあるので音は平均で消える
+ const base=[0,1].map(j=>{const I=new Float64Array((GR+1)*(GC+1)),C=new Float64Array((GR+1)*(GC+1)),z=GC+1;for(let r=0;r<GR;r++)for(let c=0;c<GC;c++){const v=ok[r*GC+c];I[(r+1)*z+c+1]=I[r*z+c+1]+I[(r+1)*z+c]-I[r*z+c]+v*U[(r*GC+c)*2+j];C[(r+1)*z+c+1]=C[r*z+c+1]+C[(r+1)*z+c]-C[r*z+c]+v}return(r,c)=>{const k=Math.min(6,Math.max(1,Math.min(r,GR-1-r,c,GC-1-c))),a=Math.max(0,r-k),b=Math.min(GR,r+k+1),l=Math.max(0,c-k),q=Math.min(GC,c+k+1),S=A=>A[b*z+q]-A[a*z+q]-A[b*z+l]+A[a*z+l];return S(I)/(S(C)+1e-6)}});
+ const N=(GR-2)*GC*2,y=new Float32Array(N);let bad=0,cal=0;const pos=[],start=[];
+ for(let r=0;r<GR;r++){const P=[];for(let c=0;c<GC;c++){const i=(r*GC+c)*2,bx=base[0](r,c),by=base[1](r,c);if(r<2)cal+=(U[i]-bx)**2+(U[i+1]-by)**2;else for(let j=0;j<2;j++){let v=(U[i+j]-(j?by:bx))/(GA*Q)*turn[i+j];if(!ok[r*GC+c]||Math.abs(v)>1.6){v=0;bad++}y[i+j-GC*4]=Math.sign(v)*Math.min(1.2,Math.abs(v))**(1/CP)}if(c%17===0||c===GC-1){const[q,u]=cell(r,c);if(P.length<9)P.push(h(q+bx,u+by))}}while(P.length<9)P.push(P[P.length-1]);if(r>1)pos.push(P)}
+ let x=band(resamp(y,GF,FS),130,GB);const M=512,K=257,F=[];stft(x,M,(re,im)=>{F.push(Float32Array.from({length:K},(_,k)=>re[k]**2+im[k]**2));return null});const ns=Float32Array.from({length:K},(_,k)=>{const a=F.map(f=>f[k]).sort((a,b)=>a-b);return a[a.length*.12|0]*2.2}),pg=new Float32Array(K).fill(1);let sS=0,sN=0;
+ x=stft(x,M,(re,im)=>{const o=new Float32Array(K);for(let k=0;k<K;k++){const p=re[k]**2+im[k]**2;sS+=p;sN+=ns[k];pg[k]=Math.max(.07,1-1.6*ns[k]/(p+1e-12),pg[k]*.5);o[k]=pg[k]}return o});x=curve(x,GB,true);
+ const used=Math.max(1,Math.min(L.k,GR-2)),st=GC*2/GF*FS;if(used<GR-2)x=x.slice(0,Math.min(x.length,used*st|0));for(let i=0;i<Math.min(300,x.length);i++)x[x.length-1-i]*=i/300;let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));if(pk)x=x.map(v=>v*.9/pk);for(let k=0;k<GR-2;k++)start.push(Math.round(k*st));
+ const nz=Math.sqrt(cal/(4*GC))/(GA*Q);return{pcm:x,fs:FS,m:3,k:Math.min(used,GR-2),fit:Math.max(0,1-nz*.8),snr:-20*Math.log10(nz+1e-3)+3,weak:bad/N,ppm,start,hop:st,n:Math.round(st),pos,h,grain:true}}
 function draw(ctx,P,S){ctx.fillStyle='#fff';ctx.fillRect(0,0,210*S,297*S);for(const[x,y,w,h,c]of P.rects){ctx.fillStyle=c?'#fff':'#000';ctx.fillRect(x*S,y*S,w*S,h*S)}
+ if(P.dots)for(const[x,y,r,k]of P.dots){ctx.fillStyle=k;ctx.beginPath();ctx.arc(x*S,y*S,r*S,0,7);ctx.fill()}
  for(let r=0;r<P.rows.length;r++)runs(P,r,(ink,Q)=>{ctx.fillStyle=ink;ctx.beginPath();Q.forEach(([x,y],i)=>i?ctx.lineTo(x*S,y*S):ctx.moveTo(x*S,y*S));ctx.fill()})}
 async function deflate(u){if(!self.CompressionStream)return null;return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer())}
 // label: {w,h,data(RGB),x,y,mmw,mmh}
 async function pdf(P,labels){const enc=new TextEncoder(),U=200,f=v=>Math.round(v*U);let s=[`q ${72/25.4/U} 0 0 ${-72/25.4/U} 0 ${297/25.4*72} cm\n`];
  for(const[x,y,w,h,c]of P.rects)s.push(`${c} g ${f(x)} ${f(y)} ${f(w)} ${f(h)} re f\n`);s.push('0 g\n');
- const rgb=c=>[1,3,5].map(i=>(parseInt(c.slice(i,i+2),16)/255).toFixed(3)).join(' ');let last='';for(let r=0;r<P.rows.length;r++)runs(P,r,(ink,Q)=>{if(ink!==last)s.push(rgb(last=ink)+' rg\n');Q.forEach(([x,y],i)=>s.push(f(x)+' '+f(y)+(i?' l\n':' m\n')));s.push('h f\n')});s.push('Q\n');
+ const rgb=c=>[1,3,5].map(i=>(parseInt(c.slice(i,i+2),16)/255).toFixed(3)).join(' ');let last='';if(P.dots){s.push('1 J\n');for(const[x,y,r,k]of P.dots){if(k!==last)s.push(rgb(last=k)+' RG\n');s.push(`${f(r*2)} w ${f(x)} ${f(y)} m ${f(x)+1} ${f(y)} l S\n`)}}for(let r=0;r<P.rows.length;r++)runs(P,r,(ink,Q)=>{if(ink!==last)s.push(rgb(last=ink)+' rg\n');Q.forEach(([x,y],i)=>s.push(f(x)+' '+f(y)+(i?' l\n':' m\n')));s.push('h f\n')});s.push('Q\n');
  const mm=72/25.4;labels.forEach((l,i)=>s.push(`q ${l.mmw*mm} 0 0 ${l.mmh*mm} ${l.x*mm} ${(297-l.y-l.mmh)*mm} cm /I${i} Do Q\n`));
  const out=[];let pos=0;const off=[];const w=b=>{if(typeof b==='string')b=enc.encode(b);out.push(b);pos+=b.length};
  const obj=async(n,d,st)=>{off[n]=pos;w(n+' 0 obj\n');if(st){const z=await deflate(st);const b=z||st;w(`<<${d}${z?'/Filter/FlateDecode':''}/Length ${b.length}>>\nstream\n`);w(b);w('\nendstream')}else w(d);w('\nendobj\n')};
@@ -218,11 +247,12 @@ function locate(G,W,H,quick){let seen=0;
   Q.sort((a,b)=>b.A-a.A);
   for(const{q}of Q.slice(0,120))for(let r=0;r<4;r++){const h=homography(MARK,[0,1,2,3].map(i=>{const m=q[(i+r)%4];return[m.x,m.y]}));if(!h)continue;const b=[];
    for(let i=0;i<22;i++){let d=0;for(const e of[0,1])for(const u of[.3,.5,.7])for(const z of[.3,.5,.7]){const[x,y]=h(MX+(i*2+e+u)*MC,MY+z*MH);d+=(e?1:-1)*(G[(y|0)*W+(x|0)]||0)}b.push(d>0?1:0)}
-   const n=(s,l)=>b.slice(s,s+l).reduce((a,v)=>a*2+v,0);if(n(0,4)===7&&crc(b.slice(0,14))===n(14,8))return{h,m:n(4,2),k:n(6,8)}}}
+   const n=(s,l)=>b.slice(s,s+l).reduce((a,v)=>a*2+v,0);if((n(0,4)===7||n(0,4)===8)&&crc(b.slice(0,14))===n(14,8))return{h,v:n(0,4),m:n(4,2),k:n(6,8)}}}
  throw new Error(seen<4?'marks:'+seen:'code')}
 const LIN=new Float32Array(256).map((_,i)=>Math.pow(i/255,2.2));
-function read(G,W,H){const L=locate(G,W,H),g=geo(L.m),used=Math.max(1,Math.min(L.k,g.data));L.k=g.data;const R=total(L.k),h=L.h;
- const px=(x,y)=>{const i=x-.5|0,j=y-.5|0;if(i<0||j<0||i>=W-1||j>=H-1)return 1;const u=x-.5-i,v=y-.5-j,p=j*W+i;return(LIN[G[p]]*(1-u)+LIN[G[p+1]]*u)*(1-v)+(LIN[G[p+W]]*(1-u)+LIN[G[p+W+1]]*u)*v};
+const sampler=(G,W,H)=>(x,y)=>{const i=x-.5|0,j=y-.5|0;if(i<0||j<0||i>=W-1||j>=H-1)return 1;const u=x-.5-i,v=y-.5-j,p=j*W+i;return(LIN[G[p]]*(1-u)+LIN[G[p+1]]*u)*(1-v)+(LIN[G[p+W]]*(1-u)+LIN[G[p+W+1]]*u)*v};
+function read(G,W,H){const L=locate(G,W,H);if(L.v===8)return readGrains(G,W,H,L,sampler(G,W,H));const g=geo(L.m),used=Math.max(1,Math.min(L.k,g.data));L.k=g.data;const R=total(L.k),h=L.h;
+ const px=sampler(G,W,H);
  const[a0,b0]=h(100,140),[a1,b1]=h(110,140),ppm=Math.hypot(a1-a0,b1-b0)/10;
  // 左右の縦線で、行ごとの横ずれを測る
  const bar=BARS.map(([x,w])=>{const o=[];for(let r=0;r<R;r++){const N=48,s=[];let hi=0,lo=1;for(let i=0;i<=N;i++){let v=0;for(const d of[-.4,-.2,0,.2,.4]){const q=h(x+w/2+(i/N-.5)*3.2,rowY(g,r)+d*g.p);v+=px(q[0],q[1])/5}s.push(v);if(v>hi)hi=v;if(v<lo)lo=v}const c=lo+(hi-lo)*.7;let m=0,z=0;s.forEach((v,i)=>{if(v<c){m+=c-v;z+=(c-v)*(i/N-.5)*3.2}});o.push(m?z/m:0)}
@@ -252,7 +282,7 @@ function read(G,W,H){const L=locate(G,W,H),g=geo(L.m),used=Math.max(1,Math.min(L
  x=curve(x,g.b,true);let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));if(pk)x=x.map(v=>v*.9/pk);
  if(used<L.k){x=x.slice(0,Math.min(x.length,start[used-1]+n));const f=Math.min(400,x.length);for(let i=0;i<f;i++)x[x.length-1-i]*=i/f}
  return{pcm:x,fs:FS,m:L.m,k:L.k,snr:10*Math.log10(Math.max(1,sS/(sN+1e-12))),fit,weak:weak/(n*R),ppm,start,hop:g.hop,n,pos:Array.from({length:L.k},(_,k)=>pos[rowOf(k)]),h}}
-return{setPhoto,spot,inkOf,thOf,LOOKS,locate,FS,MODES,geo,plan,draw,pdf,read,prepare}})();
+return{GSEC,setPhoto,spot,inkOf,thOf,LOOKS,locate,FS,MODES,geo,plan,draw,pdf,read,prepare}})();
 </script>
 <script>
 {
@@ -268,13 +298,14 @@ function sample(){const F=PC.FS,x=new Float32Array(F*9.7|0),q=.27;const note=(t,
  const me=[[76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4],[77,1],[77,1],[77,1.5],[77,.5],[77,1],[76,1],[76,1],[76,.5],[76,.5],[79,1],[79,1],[77,1],[74,1],[72,4]];let t=.05;for(const[m,l]of me){note(t,m,.4,Math.max(.6,l*q*1.6),8);t+=l*q}
  [48,48,48,48,53,48,55,48].forEach((c,b)=>{for(const[o,i]of[[0,0],[2,7],[1,4],[3,12]]){if(o%2===0)note(.05+(b*4+o)*q,c+(o?7:0),.3,.7,5);else note(.05+(b*4+o)*q,c+12+(o===1?4:7),.12,.5,4)}});return x}
 
+const secs=(m=mode)=>look==='grain'?PC.GSEC:PC.geo(m).sec;
 // ---- 紙に載せる文字 ----
 const lines=()=>$('title').value.split('\n').slice(0,3).map(v=>v.trim()).filter(Boolean);
 function words(c,S){const L=lines(),n=L.length;c.fillStyle=PC.LOOKS[look].text;c.textBaseline='middle';c.textAlign='center';let z=[0,6.2,5.6,4.5][n];const F=z=>c.font=`500 ${z*S}px "Shippori Mincho",serif`;if(n){do{F(z);z-=.2}while(z>1.6&&Math.max(...L.map(v=>c.measureText(v).width))>132*S);const g=Math.min(z*1.42,5.6+(n<3)*2);L.forEach((v,i)=>c.fillText(v,95*S,(16.2+(i-(n-1)/2)*g)*S))}
  c.fillStyle='#000';c.font=`400 ${2.5*S}px "Zen Kaku Gothic New",sans-serif`;c.fillText('カメラで写すと鳴る紙  こえがみ  Ūrēi',105*S,286.3*S)}
-function render(){if(!mono)return;const g=PC.geo(mode),F=PC.FS,s=Math.round(+$('start').value*F);plan=PC.plan(mono.slice(s,s+Math.floor(g.sec*F)),mode,look);paint();player.stop();sv.clear()}
+function render(){if(!mono)return;const g=PC.geo(mode),F=PC.FS,s=Math.round(+$('start').value*F);plan=PC.plan(mono.slice(s,s+Math.floor(secs()*F)),mode,look);paint();player.stop();sv.clear()}
 function paint(){const c=$('sheet').getContext('2d');PC.draw(c,plan,5);words(c,5);const k=$('cover').getContext('2d');k.imageSmoothingQuality='high';k.drawImage($('sheet'),0,0,840,1188)}
-function span(){const g=PC.geo(mode),L=mono.length/PC.FS,r=$('start');r.max=Math.max(0,L-g.sec).toFixed(1);r.disabled=+r.max<=0;const a=+r.value,f=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');$('cut').hidden=+r.max<=0;$('range').textContent=f(a)+' – '+f(Math.min(L,a+g.sec))}
+function span(){const g=PC.geo(mode),L=mono.length/PC.FS,r=$('start');r.max=Math.max(0,L-secs()).toFixed(1);r.disabled=+r.max<=0;const a=+r.value,f=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');$('cut').hidden=+r.max<=0;$('range').textContent=f(a)+' – '+f(Math.min(L,a+secs()))}
 
 // ---- 針:再生位置を溝の上に描く ----
 function viewer(over,lens){let R=null,src=null,W=1,H=1;const o=over.getContext('2d');
@@ -300,7 +331,7 @@ $('hear').onclick=async()=>{if(player.on)return player.stop();if(busy||!plan)ret
 
 // ---- モニターに映す:画素に合わせて太い溝で描き直す ----
 const X0=8,Y0=8,PW=194,PH=281;
-function screen(){const v=$('screen');if(v.hidden)return;const d=devicePixelRatio||1,S=Math.min(innerWidth*d/PW,innerHeight*d/PH),c=$('mon'),F=PC.FS,g=PC.geo(3),s=Math.round(+$('start').value*F),P=PC.plan(mono.slice(s,s+Math.floor(g.sec*F)),3,look);
+function screen(){const v=$('screen');if(v.hidden)return;const d=devicePixelRatio||1,S=Math.min(innerWidth*d/PW,innerHeight*d/PH),c=$('mon'),F=PC.FS,g=PC.geo(3),s=Math.round(+$('start').value*F),P=PC.plan(mono.slice(s,s+Math.floor(secs()*F)),3,look);
  c.width=Math.floor(PW*S);c.height=Math.floor(PH*S);c.style.width=c.width/d+'px';c.style.height=c.height/d+'px';const x=c.getContext('2d');x.setTransform(1,0,0,1,-X0*S,-Y0*S);PC.draw(x,P,S);words(x,S);
  $('mon-note').textContent=S<3.3?'この窓は小さすぎて読めません。ブラウザの窓を最大にするか、縦に大きいモニターで開いてください':'四隅の四角が全部入るように撮ってください'}
 $('to-screen').onclick=async()=>{player.stop();const v=$('screen');v.hidden=false;screen();$('close').focus();try{await v.requestFullscreen()}catch(e){console.info('fullscreen unavailable')}setTimeout(screen,250)};
@@ -316,7 +347,7 @@ $('save-png').onclick=async()=>{if(!plan||busy)return;busy=true;say('m1','画像
 // 共有画面が使える端末では、そのまま LINE や DM へ送る
 async function send(b,name){const f=new File([b],name,{type:'image/png'});if(own&&matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],text:'声の手紙です。この画像を保存して、ここの「写真から聴く」で選ぶと鳴ります https://8viliv8.github.io/shiban/'});say('m1','送る画面を開きました')}catch(e){if(e.name==='AbortError')say('m1','送るのをやめました');else await save(b,name,'m1')}}else await save(b,name,'m1')}
 // SNS に載せる 4:5 の画像。圧縮されても読める太い溝で描く
-const poster=(src,w=1600,h=2000)=>{const S=h*.975/PH,F=PC.FS,g=PC.geo(3),c=canvas(w,h),x=c.getContext('2d'),s=Math.round(+$('start').value*F),P=PC.plan(src.slice(s,s+Math.floor(g.sec*F)),3,look),ox=(w-PW*S)/2,oy=(h-PH*S)/2;x.fillStyle='#fff';x.fillRect(0,0,w,h);x.translate(ox-X0*S,oy-Y0*S);PC.draw(x,P,S);words(x,S);x.setTransform(1,0,0,1,0,0);return c};
+const poster=(src,w=1600,h=2000)=>{const S=h*.975/PH,F=PC.FS,g=PC.geo(3),c=canvas(w,h),x=c.getContext('2d'),s=Math.round(+$('start').value*F),P=PC.plan(src.slice(s,s+Math.floor(secs()*F)),3,look),ox=(w-PW*S)/2,oy=(h-PH*S)/2;x.fillStyle='#fff';x.fillRect(0,0,w,h);x.translate(ox-X0*S,oy-Y0*S);PC.draw(x,P,S);words(x,S);x.setTransform(1,0,0,1,0,0);return c};
 $('save-sns').onclick=async()=>{if(!mono||busy)return;busy=true;try{const c=poster(mono),b=await new Promise(r=>c.toBlob(r,'image/png'));free(c);await send(b,'こえがみ_声の手紙.png')}catch(e){console.error(e);say('m1','画像を作れませんでした',1)}busy=false};
 $('save-pdf').onclick=async()=>{if(!plan||busy)return;busy=true;say('m1','PDFを作っています');await tick();
  try{const S=600/25.4,L=(x,y,w,h)=>{const c=canvas(Math.round(w*S),Math.round(h*S)),k=c.getContext('2d');k.fillStyle='#fff';k.fillRect(0,0,c.width,c.height);k.translate(-x*S,-y*S);words(k,S);const o={w:c.width,h:c.height,data:rgbOf(c),x,y,mmw:w,mmh:h};free(c);return o};
@@ -330,11 +361,30 @@ $('song-file').onclick=ctxOf;
 $('song-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;player.stop();say('m1','曲を読み込んでいます');await tick();
  try{put(await toMono(await f.arrayBuffer()),f.name);say('m1','')}
  catch(x){console.error(x);say('m1','この曲は開けませんでした。MP3・WAV・M4Aで試してください',1)}};
-let tm;$('start').oninput=()=>{span();clearTimeout(tm);tm=setTimeout(render,140)};
+let tm;$('start').oninput=()=>{linked=false;span();clearTimeout(tm);tm=setTimeout(render,140)};
 $('modes').onchange=e=>{mode=+e.target.value;span();$('start').value=Math.min(+$('start').value,+$('start').max);span();render()};
 $('title').oninput=()=>plan&&paint();
-document.querySelectorAll('[name=look]').forEach(e=>e.onchange=()=>{look=e.value;$('pic-b').hidden=look!=='photo';if(look==='photo'&&!hasPic)say('m1','「写真を選ぶ」で、飾りたい写真を入れてください');else say('m1','');render()});
-let hasPic=false;$('pic').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f);try{const i=new Image;i.src=u;await i.decode();const w=522,h=720,c=canvas(w,h),x=c.getContext('2d'),z=Math.max(w/i.naturalWidth,h/i.naturalHeight),a=i.naturalWidth*z,b=i.naturalHeight*z;x.imageSmoothingQuality='high';x.drawImage(i,(w-a)/2,(h-b)*.4,a,b);PC.setPhoto(x.getImageData(0,0,w,h).data,w,h);free(c);hasPic=true;$('pic-b').querySelector('span').textContent='写真を選び直す';say('m1','写真が声の線になりました');render()}catch(x){console.error(x);say('m1','この写真は開けませんでした。JPEGかPNGで試してください',1)}URL.revokeObjectURL(u)};
+const photoLook=()=>look==='photo'||look==='grain';
+function setLook(v){look=v;$('look-'+v).checked=true;$('pic-b').hidden=!photoLook();if(v==='grain'){mode=3;$('mode-3').checked=true}for(const i of[0,1,2])$('mode-'+i).disabled=v==='grain';span();render()}
+document.querySelectorAll('[name=look]').forEach(e=>e.onchange=()=>{setLook(e.value);say('m1',photoLook()&&!hasPic?'「写真を選ぶ」で、飾りたい写真を入れてください':'')});
+let hasPic=false;
+function frameIn(src,W,H){const w=522,h=720,c=canvas(w,h),x=c.getContext('2d'),z=Math.max(w/W,h/H),a=W*z,b=H*z;x.imageSmoothingQuality='high';x.drawImage(src,(w-a)/2,(h-b)*.4,a,b);PC.setPhoto(x.getImageData(0,0,w,h).data,w,h);free(c);hasPic=true;$('pic-b').querySelector('span').textContent='写真を選び直す'}
+$('pic').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f);try{const i=new Image;i.src=u;await i.decode();frameIn(i,i.naturalWidth,i.naturalHeight);$('mom').hidden=true;say('m1',look==='grain'?'写真が声の粒になりました':'写真が声の線になりました');render()}catch(x){console.error(x);say('m1','この写真は開けませんでした。JPEGかPNGで試してください',1)}URL.revokeObjectURL(u)};
+
+// ---- 動画からつくる:声と、いちばん声が弾んだ瞬間の1コマを取り出す ----
+let mv=null,mvBusy=false,mvNext=null,linked=true;
+const once=(el,ev,ms)=>new Promise((ok,no)=>{const t=setTimeout(()=>{off();no(new Error('timeout '+ev))},ms),f=()=>{off();ok()},g=()=>{off();no(el.error||new Error(ev))},off=()=>{clearTimeout(t);el.removeEventListener(ev,f);el.removeEventListener('error',g)};el.addEventListener(ev,f);el.addEventListener('error',g)});
+const mmss=v=>Math.floor(v/60)+':'+(v%60).toFixed(1).padStart(4,'0');
+async function shotAt(s){mvNext=s;if(mvBusy)return;mvBusy=true;try{while(mvNext!==null&&mv){const q=Math.min(Math.max(0,mv.duration-.05),mvNext);mvNext=null;if(Math.abs(mv.currentTime-q)>.01){const w=once(mv,'seeked',8000);mv.currentTime=q;await w}frameIn(mv,mv.videoWidth,mv.videoHeight)}render()}finally{mvBusy=false}}
+function best(a){const F=PC.FS,B=F/10|0,n=a.length/B|0,e=new Float32Array(n+1);let m=0;for(let i=0;i<n;i++){let s=0;for(let j=0;j<B;j++)s+=a[i*B+j]**2;e[i+1]=e[i]+Math.sqrt(s/B)}const w=Math.min(n,secs()*10|0);let st=0,b=-1;for(let i=0;i+w<=n;i++)if(e[i+w]-e[i]>b+1e-6){b=e[i+w]-e[i];st=i}let p=st,c=-1;for(let i=st+2;i<st+w-3;i++){const v=e[i+3]-e[i-2];if(v>c){c=v;p=i}}return[st/10,p/10]}
+$('movie').onclick=ctxOf;
+$('movie').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;busy=true;player.stop();$('m0').hidden=false;say('m0','動画を開いています');await tick();
+ try{if(f.size>4e8)throw new Error('big');if(mv){URL.revokeObjectURL(mv.src);mv.removeAttribute('src')}const v=mv=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(f);const w=once(v,'loadeddata',20000);v.load();v.play().then(()=>v.pause()).catch(()=>{});await w;v.pause();if(!v.videoWidth)throw new Error('novideo');
+  let a=null;try{a=await toMono(await f.arrayBuffer());let pk=0;for(const q of a)pk=Math.max(pk,Math.abs(q));if(pk<.003)a=null}catch(x){console.info('audio',String(x))}
+  if(!photoLook())setLook('grain');let mo=Math.min(1,v.duration/2),st=0;if(a){[st,mo]=best(a);put(a,f.name)}$('start').value=st;span();linked=true;$('moment').max=Math.max(.1,v.duration-.05).toFixed(2);$('moment').value=mo;$('mom').hidden=false;$('mom-t').textContent=mmss(mo);await shotAt(mo);
+  say('m0',a?'声がいちばん弾んだ所を選びました。下のつまみで変えられます':'写真は取り出せましたが、声を取り出せませんでした。「声を録音する」で入れてください',!a)}
+ catch(x){console.error(x);say('m0',x.message==='big'?'動画が大きすぎます。写真アプリで短く切ってから選んでください':'この動画は開けませんでした。MP4かMOVで試してください',1)}busy=false};
+$('moment').oninput=()=>{const v=+$('moment').value;$('mom-t').textContent=mmss(v);if(linked&&!$('start').disabled){$('start').value=Math.max(0,v-secs()*.45);span()}shotAt(v).catch(x=>{console.error(x);say('m0','この瞬間は取り出せませんでした。少しずらしてください',1)})};
 
 // ---- 声を録る ----
 let mic=null;
@@ -342,19 +392,20 @@ const use=v=>{try{if(navigator.audioSession)navigator.audioSession.type=v}catch{
 function put(a,name){mono=a;$('songname').textContent=name;$('start').value=0;span();render()}
 function trim(a){const F=PC.FS,w=F*.02|0;let pk=0;for(const v of a)pk=Math.max(pk,Math.abs(v));if(pk<.004)return null;const loud=i=>{let s=0;for(let k=i;k<i+w;k++)s+=a[k]*a[k];return Math.sqrt(s/w)>pk*.045};let b=0,e=a.length-w;while(b<e&&!loud(b))b+=w;while(e>b&&!loud(e))e-=w;return a.slice(Math.max(0,b-F*.12|0),Math.min(a.length,e+F*.3|0))}
 function live(st){const g=PC.geo(mode),K=PC.LOOKS[look],c=$('sheet').getContext('2d'),S=5,src=AC.createMediaStreamSource(st),an=AC.createAnalyser(),B=new Float32Array(an.fftSize=8192),sr=AC.sampleRate;src.connect(an);sv.clear();
- PC.draw(c,PC.plan(new Float32Array(16),mode,look),S);c.fillStyle='rgba(255,255,255,.8)';c.fillRect(17*S,(PC.spot(g,0).y-g.p*.6)*S,176*S,241*S);words(c,S);
+ const P0=PC.plan(new Float32Array(16),mode,look),dots=P0.dots?.slice(276),GN=dots?.length/PC.GSEC;let di=0;PC.draw(c,P0,S);c.fillStyle='rgba(255,255,255,.8)';c.fillRect(17*S,(dots?30.4:PC.spot(g,0).y-g.p*.6)*S,176*S,241*S);words(c,S);
  let t0=AC.currentTime,at=0,pk=.02,last=null,heard=0,quiet=0,raf,tm;c.lineCap=c.lineJoin='round';
  const f=()=>{const now=AC.currentTime-t0;an.getFloatTimeDomainData(B);const n=Math.min(B.length,(now-at)*sr|0);if(n>0){let e=0;for(let i=B.length-n;i<B.length;i++){const v=Math.abs(B[i]);if(v>pk)pk=v;e+=v*v}e=Math.sqrt(e/n);pk=Math.max(.02,pk*.998);
-   const dt=g.n/PC.FS/420,m=Math.max(1,(now-at)/dt|0);for(let j=0;j<m;j++){const s=at+(j+1)/m*(now-at);if(s>g.sec)break;const a=B.length-n+(j/m*n|0),b=B.length-n+((j+1)/m*n|0);let v=0;for(let i=a;i<b;i++)if(Math.abs(B[i])>Math.abs(v))v=B[i];const p=PC.spot(g,s),k=K.at(p.x,p.y),y=p.y+v/pk*g.p*(K.amp||.36);if(last&&last.k===p.k){c.strokeStyle=PC.inkOf(K,k);c.lineWidth=PC.thOf(K,k)*g.p*S;c.beginPath();c.moveTo(last.x*S,last.y*S);c.lineTo(p.x*S,y*S);c.stroke()}last={k:p.k,x:p.x,y};tip=p}
+   if(dots){const z=Math.min(dots.length,now*GN|0),n0=di;for(;di<z;di++){const[x,y,r,k]=dots[di],b=B[B.length-n+((di-n0)/(z-n0)*n|0)]/pk*.5;c.fillStyle=k;c.beginPath();c.arc((x+b*(di&1?1:-1))*S,(y+b*(di&2?1:-1))*S,r*S,0,7);c.fill()}const q=dots[Math.min(dots.length-1,di)];tip={x:q[0],y:q[1]}}
+   else{const dt=g.n/PC.FS/420,m=Math.max(1,(now-at)/dt|0);for(let j=0;j<m;j++){const s=at+(j+1)/m*(now-at);if(s>g.sec)break;const a=B.length-n+(j/m*n|0),b=B.length-n+((j+1)/m*n|0);let v=0;for(let i=a;i<b;i++)if(Math.abs(B[i])>Math.abs(v))v=B[i];const p=PC.spot(g,s),k=K.at(p.x,p.y),y=p.y+v/pk*g.p*(K.amp||.36);if(last&&last.k===p.k){c.strokeStyle=PC.inkOf(K,k);c.lineWidth=PC.thOf(K,k)*g.p*S;c.beginPath();c.moveTo(last.x*S,last.y*S);c.lineTo(p.x*S,y*S);c.stroke()}last={k:p.k,x:p.x,y};tip=p}}
    at=now;if(e>.006){heard=now;say('m0','声が届いています')}else if(now-heard>1.6)say('m0','声が聞こえません。マイクに近づいて話してください',1);
    const o=$('so').getContext('2d');o.clearRect(0,0,1050,1485);if(tip){o.fillStyle='#d3203a';o.beginPath();o.arc(tip.x*S,tip.y*S,6+Math.min(16,e/pk*40),0,7);o.fill()}}
   raf=requestAnimationFrame(f)};let tip=null;f();return()=>{cancelAnimationFrame(raf);src.disconnect();$('so').getContext('2d').clearRect(0,0,1050,1485)}}
 async function record(){if(mic)return mic.stop();if(busy)return;busy=true;$('m0').hidden=false;player.stop();ctxOf();use('play-and-record');say('m0','マイクを開いています');let st;
  try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}})}catch(e){busy=false;use('playback');console.info(e.name);return say('m0',e.name==='NotFoundError'?'マイクが見つかりません':'マイクを使えません。ブラウザの設定で許可するか、録音した音を「曲や音を選ぶ」で入れてください',1)}
- const sec=PC.geo(mode).sec+.6,chunks=[],m=new MediaRecorder(st),lab=$('rec').querySelector('span'),t0=performance.now();let iv;mic=m;m.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ const sec=secs()+.6,chunks=[],m=new MediaRecorder(st),lab=$('rec').querySelector('span'),t0=performance.now();let iv;mic=m;m.ondataavailable=e=>e.data.size&&chunks.push(e.data);
  m.onstop=async()=>{clearInterval(iv);unlive?.();mic=null;st.getTracks().forEach(t=>t.stop());use('playback');$('rec').classList.remove('on');$('bar').hidden=true;lab.textContent='録り直す';
-  try{const a=trim(await toMono(await new Blob(chunks,{type:m.mimeType}).arrayBuffer()));if(!a){render();say('m0','音が入っていません。もう一度、マイクに近づいて話してください',1)}else{put(a,'録音した声・'+(a.length/PC.FS).toFixed(1)+'秒');say('m0','声が溝になりました。「紙の音を聴く」で確かめられます')}}catch(e){console.error(e);say('m0','録音を読み込めませんでした。もう一度試してください',1)}busy=false};
- m.start();let unlive=null;try{unlive=live(st)}catch(e){console.warn(e)}$('rec').classList.add('on');$('bar').hidden=false;say('m0','話してください');const step=()=>{const u=(performance.now()-t0)/1000;lab.textContent='止める  あと'+Math.max(0,Math.ceil(sec-u))+'秒';$('bar').firstElementChild.style.width=Math.min(100,u/sec*100)+'%';if(u>=sec&&m.state==='recording')m.stop()};step();iv=setInterval(step,100)}
+  try{const a=trim(await toMono(await new Blob(chunks,{type:m.mimeType}).arrayBuffer()));if(!a){render();say('m0','音が入っていません。もう一度、マイクに近づいて話してください',1)}else{put(a,'録音した声・'+(a.length/PC.FS).toFixed(1)+'秒');say('m0',(look==='grain'?'声が粒になりました':'声が線になりました')+'。「紙の音を聴く」で確かめられます')}}catch(e){console.error(e);say('m0','録音を読み込めませんでした。もう一度試してください',1)}busy=false};
+ $('sheet').scrollIntoView({block:'start',behavior:'smooth'});m.start();let unlive=null;try{unlive=live(st)}catch(e){console.warn(e)}$('rec').classList.add('on');$('bar').hidden=false;say('m0','話してください');const step=()=>{const u=(performance.now()-t0)/1000;lab.textContent='止める  あと'+Math.max(0,Math.ceil(sec-u))+'秒';$('bar').firstElementChild.style.width=Math.min(100,u/sec*100)+'%';if(u>=sec&&m.state==='recording')m.stop()};step();iv=setInterval(step,100)}
 $('rec').onclick=record;
 
 // ---- 写真を読む ----
@@ -399,7 +450,7 @@ const byHash=()=>Object.keys(HASH).find(k=>HASH[k]===location.hash.slice(1))||'h
 $('t-home').onclick=()=>go('home');$('h-make').onclick=()=>go('kizamu');$('h-hear').onclick=()=>{go('kiku');camOn()};
 $('t-kizamu').onclick=()=>go('kizamu');$('make').onclick=()=>{go('kizamu');scrollTo(0,0)};$('t-kiku').onclick=()=>go('kiku');
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({tab,mode,look,title:$('title').value}));
-const boot=d=>{if(d?.mode>=0){mode=d.mode;$('mode-'+mode).checked=true}if(d?.look)look=d.look;if(look==='photo')look='plain';$('look-'+look).checked=true;$('title').value=d?.title??(look==='xmas'?'メリークリスマス。\n幸せな日になるといいね。':'声の手紙');go(d?.tab||byHash(),!d?.tab);mono=sample();span();render();setTimeout(()=>{if(shot)return;const c=poster(sample(),1200,1500);show(c,PC.read(gray(c),c.width,c.height))},120);document.fonts?.load('500 20px "Shippori Mincho"',$('title').value+'こえがみ写真').then(()=>document.fonts.ready).then(paint).catch(()=>{})};
+const boot=d=>{if(d?.mode>=0){mode=d.mode;$('mode-'+mode).checked=true}if(d?.look)look=d.look;if(photoLook())look='plain';$('look-'+look).checked=true;$('title').value=d?.title??(look==='xmas'?'メリークリスマス。\n幸せな日になるといいね。':'声の手紙');go(d?.tab||byHash(),!d?.tab);mono=sample();span();render();setTimeout(()=>{if(shot)return;const c=poster(sample(),1200,1500);show(c,PC.read(gray(c),c.width,c.height))},120);document.fonts?.load('500 20px "Shippori Mincho"',$('title').value+'こえがみ写真').then(()=>document.fonts.ready).then(paint).catch(()=>{})};
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
 </script></body></html>
