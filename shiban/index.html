@@ -66,6 +66,7 @@ ol{margin:0;padding-left:1.4em;font-size:15px}li{margin:3px 0}h2{font:500 18px/1
 .seg.two label:nth-child(3){border-left:0}.seg.two label:nth-child(n+3){border-top:1px solid var(--line)}.seg label:has(:disabled){opacity:.38;cursor:default}
 .srcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.srcs label{padding:0 8px}.srcs label:last-child{grid-column:1/-1}
 .seg.duo{grid-template-columns:repeat(2,minmax(0,1fr))}.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+select{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff}
 textarea{width:100%;font:18px/1.5 "Shippori Mincho",serif;color:inherit;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#fff;resize:none;display:block}
 #rec.on{background:var(--red)!important;border-color:var(--red)!important}
 #bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--red)}
@@ -85,9 +86,10 @@ textarea{width:100%;font:18px/1.5 "Shippori Mincho",serif;color:inherit;border:1
   <fieldset><legend>1枚に入る長さ</legend><div class="seg" id="modes"></div></fieldset>
   <fieldset><legend>送る画像</legend><div class="seg duo"><label><input class="v" type="radio" name="q" id="q-mid" checked><b>中音質</b><small>軽くて確実</small></label><label><input class="v" type="radio" name="q" id="q-hi"><b>高音質</b><small>写真も音も細かい</small></label></div><p class="note" id="q-note" style="margin-top:6px"></p></fieldset>
   <div class="row"><button id="hear"><svg viewBox="0 0 18 18"><path d="M5 3l10 6-10 6z"/></svg><span>紙の音を聴く</span></button><button class="main" id="save-sns">画像で送る</button></div>
+  <div><label class="lab" for="paper-size">印刷して飾るサイズ</label><select id="paper-size"></select></div>
   <div class="row"><button id="save-pdf">印刷用PDF</button><button id="save-png">印刷用画像</button><button id="to-screen">画面に映す</button></div>
   <p class="msg" id="m1" role="status"></p><div id="hold"></div>
-  <div class="tips"><h2>贈り方</h2><ol><li>「画像で送る」で、LINEやDMに送れます。受け取った人は画像を保存し、このページの「紙の音を聞く」→「写真から聴く」で選ぶと鳴ります。</li><li>印刷するときは、A4の白い普通紙に「きれい」で。四隅の四角が欠けなければ大丈夫です。白黒でも絵は浮かびます。写真のデザインは、そのままフォトフレームに飾れます。</li><li>紙や画像を持つ人は、だれでも音を聴けます。</li></ol></div>
+  <div class="tips"><h2>贈り方</h2><ol><li>「画像で送る」で、LINEやDMに送れます。受け取った人は画像を保存し、このページの「紙の音を聞く」→「写真から聴く」で選ぶと鳴ります。</li><li>印刷するときは、飾るサイズを選び、白い紙に「きれい」で。写真サイズは写真用紙がおすすめです。四隅の四角が欠けないように「フチあり」か「実際のサイズ」で刷ります。白黒でも絵は浮かびます。写真のデザインは、そのままフォトフレームに飾れます。</li><li>紙や画像を持つ人は、だれでも音を聴けます。</li></ol></div>
  </div>
 </main>
 
@@ -217,14 +219,14 @@ function draw(ctx,P,S){ctx.fillStyle='#fff';ctx.fillRect(0,0,210*S,297*S);for(co
  for(let r=0;r<P.rows.length;r++)runs(P,r,(ink,Q)=>{ctx.fillStyle=ink;ctx.beginPath();Q.forEach(([x,y],i)=>i?ctx.lineTo(x*S,y*S):ctx.moveTo(x*S,y*S));ctx.fill()})}
 async function deflate(u){if(!self.CompressionStream)return null;return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer())}
 // label: {w,h,data(RGB),x,y,mmw,mmh}
-async function pdf(P,labels){const enc=new TextEncoder(),U=200,f=v=>Math.round(v*U);let s=[`q ${72/25.4/U} 0 0 ${-72/25.4/U} 0 ${297/25.4*72} cm\n`];
+async function pdf(P,labels,[pw,ph]=[210,297]){const K=Math.min(pw/210,ph/297),ox=(pw-210*K)/2,oy=(ph-297*K)/2;const enc=new TextEncoder(),U=200,f=v=>Math.round(v*U);let s=[`${K} 0 0 ${K} ${ox*72/25.4} ${oy*72/25.4} cm\n`,`q ${72/25.4/U} 0 0 ${-72/25.4/U} 0 ${297/25.4*72} cm\n`];
  for(const[x,y,w,h,c]of P.rects)s.push(`${c} g ${f(x)} ${f(y)} ${f(w)} ${f(h)} re f\n`);s.push('0 g\n');
  const rgb=c=>[1,3,5].map(i=>(parseInt(c.slice(i,i+2),16)/255).toFixed(3)).join(' ');let last='';if(P.dots){s.push('1 J\n');for(const[x,y,r,k]of P.dots){if(k!==last)s.push(rgb(last=k)+' RG\n');s.push(`${f(r*2)} w ${f(x)} ${f(y)} m ${f(x)+1} ${f(y)} l S\n`)}}for(let r=0;r<P.rows.length;r++)runs(P,r,(ink,Q)=>{if(ink!==last)s.push(rgb(last=ink)+' rg\n');Q.forEach(([x,y],i)=>s.push(f(x)+' '+f(y)+(i?' l\n':' m\n')));s.push('h f\n')});s.push('Q\n');
  const mm=72/25.4;labels.forEach((l,i)=>s.push(`q ${l.mmw*mm} 0 0 ${l.mmh*mm} ${l.x*mm} ${(297-l.y-l.mmh)*mm} cm /I${i} Do Q\n`));
  const out=[];let pos=0;const off=[];const w=b=>{if(typeof b==='string')b=enc.encode(b);out.push(b);pos+=b.length};
  const obj=async(n,d,st)=>{off[n]=pos;w(n+' 0 obj\n');if(st){const z=await deflate(st);const b=z||st;w(`<<${d}${z?'/Filter/FlateDecode':''}/Length ${b.length}>>\nstream\n`);w(b);w('\nendstream')}else w(d);w('\nendobj\n')};
  w('%PDF-1.4\n');await obj(1,'<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</PrintScaling/None>>>>');await obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
- await obj(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${210*mm} ${297*mm}]/Contents 4 0 R/Resources<</XObject<<${labels.map((_,i)=>`/I${i} ${5+i} 0 R`).join('')}>>>>>>`);
+ await obj(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw*mm} ${ph*mm}]/Contents 4 0 R/Resources<</XObject<<${labels.map((_,i)=>`/I${i} ${5+i} 0 R`).join('')}>>>>>>`);
  await obj(4,'',enc.encode(s.join('')));for(let i=0;i<labels.length;i++){const l=labels[i];await obj(5+i,`/Type/XObject/Subtype/Image/Width ${l.w}/Height ${l.h}/ColorSpace/DeviceRGB/BitsPerComponent 8`,l.data)}
  const n=5+labels.length,x=pos;w(`xref\n0 ${n}\n0000000000 65535 f \n`);for(let i=1;i<n;i++)w(String(off[i]).padStart(10,'0')+' 00000 n \n');w(`trailer<</Size ${n}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
  return new Blob(out,{type:'application/pdf'})}
@@ -285,6 +287,27 @@ function read(G,W,H){const L=locate(G,W,H);if(L.v===8)return readGrains(G,W,H,L,
  if(used<L.k){x=x.slice(0,Math.min(x.length,start[used-1]+n));const f=Math.min(400,x.length);for(let i=0;i<f;i++)x[x.length-1-i]*=i/f}
  return{pcm:x,fs:FS,m:L.m,k:L.k,snr:10*Math.log10(Math.max(1,sS/(sN+1e-12))),fit,weak:weak/(n*R),ppm,start,hop:g.hop,n,pos:Array.from({length:L.k},(_,k)=>pos[rowOf(k)]),h}}
 return{gsec,setPhoto,spot,inkOf,thOf,LOOKS,locate,FS,MODES,geo,plan,draw,pdf,read,prepare}})();
+
+// ===== iPhone の MOV / MP4 から AAC の音声だけを抜き出す。映像は読まないので、大きな動画でも軽い =====
+const MP4=(()=>{
+const get=async(f,a,b)=>new DataView(await f.slice(a,b).arrayBuffer());
+const tag=(v,o)=>String.fromCharCode(v.getUint8(o),v.getUint8(o+1),v.getUint8(o+2),v.getUint8(o+3));
+function*boxes(v,a,b){while(a+8<=b){let n=v.getUint32(a),h=8;if(n===1){if(a+16>b)return;n=v.getUint32(a+8)*2**32+v.getUint32(a+12);h=16}else if(n===0)n=b-a;if(n<h||a+n>b+1)return;yield{t:tag(v,a+4),a:a+h,b:a+n};a+=n}}
+const find=(v,box,...path)=>{for(const p of path){let r=null;for(const b of boxes(v,box.a,box.b))if(b.t===p){r=b;break}if(!r)return null;box=r}return box};
+function config(v,a,b){for(let i=a;i+4<b;i++)if(v.getUint8(i)===0x65&&tag(v,i)==='esds'){let p=i+8;const len=()=>{let n=0,c;do{c=v.getUint8(p++);n=n<<7|c&127}while(c&128&&p<b);return n};while(p<b-2){const t=v.getUint8(p++),n=len();if(t===3){p+=2;const f=v.getUint8(p++);if(f&128)p+=2;if(f&64)p+=1+v.getUint8(p);if(f&32)p+=2}else if(t===4)p+=13;else if(t===5&&n>=2){const x=v.getUint16(p);let o=x>>11;const r=x>>7&15,c=x>>3&15;if(o===5||o===29)o=2;return o>0&&o<5&&r<13&&c>0&&c<8?{o,r,c}:null}else p+=n}}return null}
+const RATE=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000,7350];
+async function open(f){let p=0,moov=null;while(p+8<=f.size){const v=await get(f,p,Math.min(f.size,p+16));let n=v.getUint32(0);if(n===1&&v.byteLength>=16)n=v.getUint32(8)*2**32+v.getUint32(12);else if(n===0)n=f.size-p;if(n<8)return null;if(tag(v,4)==='moov'){moov=[p,p+n];break}p+=n}
+ if(!moov||moov[1]-moov[0]>2e8)return null;const v=await get(f,...moov),root={a:8,b:v.byteLength};
+ for(const k of boxes(v,root.a,root.b)){if(k.t!=='trak')continue;const hd=find(v,k,'mdia','hdlr');if(!hd||tag(v,hd.a+8)!=='soun')continue;const st=find(v,k,'mdia','minf','stbl');if(!st)continue;const sd=find(v,st,'stsd');if(!sd||tag(v,sd.a+12)!=='mp4a')continue;const cfg=config(v,sd.a+8,sd.b),sz=find(v,st,'stsz'),sc=find(v,st,'stsc'),co=find(v,st,'stco'),c6=find(v,st,'co64');if(!cfg||!sz||!sc||!(co||c6))continue;
+  const one=v.getUint32(sz.a+4),n=v.getUint32(sz.a+8),size=i=>one||v.getUint32(sz.a+12+i*4),m=v.getUint32(sc.a+4),e=co||c6,cn=v.getUint32(e.a+4),off=i=>co?v.getUint32(e.a+8+i*4):v.getUint32(e.a+8+i*8)*2**32+v.getUint32(e.a+12+i*8),runs=[];let s=0,j=0;
+  for(let c=0;c<cn&&s<n;c++){while(j+1<m&&v.getUint32(sc.a+8+(j+1)*12)<=c+1)j++;const q=v.getUint32(sc.a+12+j*12),r={at:off(c),z:[],len:0};for(let i=0;i<q&&s<n;i++,s++){const z=size(s);r.z.push(z);r.len+=z}runs.push(r)}
+  return{...cfg,rate:RATE[cfg.r],frames:s,runs,sec:s*1024/RATE[cfg.r]}}
+ return null}
+// 1フレームずつ ADTS の見出しを付け、ブラウザが解ける AAC の列にする
+async function frames(f,k,maxSec,prog){const F=[],N=Math.min(k.frames,Math.ceil(maxSec*k.rate/1024)),tot=k.runs.reduce((a,r)=>a+r.len,0);let rd=0;
+ for(let i=0;i<k.runs.length&&F.length<N;i+=12){const g=k.runs.slice(i,i+12),d=await Promise.all(g.map(r=>f.slice(r.at,r.at+r.len).arrayBuffer()));g.forEach((r,q)=>{let o=0;for(const z of r.z){const L=z+7,u=new Uint8Array(L);u.set([0xff,0xf1,(k.o-1)<<6|k.r<<2|k.c>>2,(k.c&3)<<6|L>>11,L>>3&255,(L&7)<<5|31,0xfc]);u.set(new Uint8Array(d[q],o,Math.min(z,d[q].byteLength-o)),7);o+=z;F.push(u)}rd+=r.len});prog(Math.min(1,Math.max(rd/tot,F.length/N)))}
+ return F.slice(0,N)}
+return{open,frames}})();
 </script>
 <script>
 {
@@ -325,7 +348,7 @@ let demo=true;const player=(()=>{let n=null,t0=0,off=0,raf=0,cur=null;const icon
 function gray(c){const d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data,G=new Uint8Array(c.width*c.height);for(let k=0;k<G.length;k++)G[k]=(d[k*4]+d[k*4+1]*2+d[k*4+2])>>2;return G}
 const rgbOf=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,o=new Uint8Array(c.width*c.height*3);for(let i=0,j=0;i<d.length;i+=4){o[j++]=d[i];o[j++]=d[i+1];o[j++]=d[i+2]}return o};
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
-const big=()=>{const S=400/25.4,c=canvas(3307,4677),x=c.getContext('2d');PC.draw(x,plan,S);words(x,S);return c};
+const big=([pw,ph]=[210,297])=>{const H=4677,W=Math.round(H*pw/ph),q=Math.min(1,Math.sqrt(16.5e6/(W*H))),c=canvas(W*q|0,H*q|0),x=c.getContext('2d'),S=Math.min(c.width/210,c.height/297);x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.translate((c.width-210*S)/2,(c.height-297*S)/2);PC.draw(x,plan,S);words(x,S);x.setTransform(1,0,0,1,0,0);return c};
 const free=c=>{c.width=c.height=0};
 
 $('hear').onclick=async()=>{if(player.on)return player.stop();if(busy||!plan)return;busy=true;ctxOf();say('m1','紙から読み取っています');await tick();
@@ -345,19 +368,20 @@ let DL=null;const own=!window.claude;window.claude?.use?.('downloads').then(d=>D
 const fname=x=>'こえがみ_'+((lines()[0]||'無題').slice(0,16).replace(/[^\p{L}\p{N} _-]/gu,''))+'_'+NAMES[mode]+'.'+x;
 async function save(blob,name,m){if(own){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return say(m,'保存しました')}if(!DL){if(blob.type.startsWith('image/')){const i=new Image;i.src=URL.createObjectURL(blob);i.alt='印刷用の紙';$('hold').replaceChildren(i);say(m,'下の画像を長押しして保存してください')}else say(m,'この画面では保存できません。「画像で保存」を試してください',1);return}
  try{await DL.save({filename:name,data:blob});say(m,'保存しました')}catch(e){console.warn(e);say(m,'保存されませんでした。もう一度押すとやり直せます',1)}}
-$('save-png').onclick=async()=>{if(!plan||busy)return;busy=true;say('m1','画像を作っています');await tick();try{const c=big(),b=await new Promise(r=>c.toBlob(r,'image/png'));free(c);await save(b,fname('png'),'m1')}catch(e){console.error(e);say('m1','画像を作れませんでした',1)}busy=false};
+$('save-png').onclick=async()=>{if(!plan||busy)return;busy=true;say('m1','画像を作っています');await tick();try{const c=big(paper()),b=await new Promise(r=>c.toBlob(r,'image/png'));free(c);await save(b,fname('png'),'m1')}catch(e){console.error(e);say('m1','画像を作れませんでした',1)}busy=false};
 // 共有画面が使える端末では、そのまま LINE や DM へ送る
 async function send(b,name){const f=new File([b],name,{type:b.type});if(own&&matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],text:'声の手紙です。この画像を保存して、ここの「写真から聴く」で選ぶと鳴ります https://8viliv8.github.io/shiban/'});say('m1','送る画面を開きました')}catch(e){if(e.name==='AbortError')say('m1','送るのをやめました');else if(e.name==='NotAllowedError')say('m1','画像ができました。もう一度「画像で送る」を押してください');else await save(b,name,'m1')}}else await save(b,name,'m1')}
 // SNS に載せる 4:5 の画像。圧縮されても読める太い溝で描く
 const poster=(src,w=1600,h=2000,md=3)=>{const S=h*.975/PH,F=PC.FS,g=PC.geo(md),c=canvas(w,h),x=c.getContext('2d'),s=Math.round(+$('start').value*F),P=PC.plan(src.slice(s,s+Math.floor(secs(md)*F)),md,look),ox=(w-PW*S)/2,oy=(h-PH*S)/2;x.fillStyle='#fff';x.fillRect(0,0,w,h);x.translate(ox-X0*S,oy-Y0*S);PC.draw(x,P,S);words(x,S);x.setTransform(1,0,0,1,0,0);return c};
 // 中音質:縮小や再圧縮に強い太い溝・大きい粒。高音質:細かい溝・粒。元のサイズのまま届く時だけ使える
+const SIZES=[['A4',210,297],['2L判・5×7(13×18cm)',127,178],['KG・4×6(10×15cm)',102,152],['はがき',100,148],['L判(9×13cm)',89,127],['8×10(20×25cm)',203,254]];$('paper-size').innerHTML=SIZES.map((v,i)=>`<option value="${i}">${v[0]}</option>`).join('');const paper=()=>SIZES[+$('paper-size').value].slice(1);
 let ready=null;const fine=()=>$('q-hi').checked;
 const qnote=()=>{$('q-note').textContent=fine()?'写真も音も細かくなります。LINEは「ORIGINAL」、ほかは「実際のサイズ」やファイルで送ると、いちばんきれいに届きます。縮小されると音が濁ることがあります':'縮小や圧縮に強く、どのアプリでも鳴りやすい設定です'};
 $('q-hi').onchange=$('q-mid').onchange=()=>{ready=null;qnote()};
 $('save-sns').onclick=async()=>{if(!mono||busy)return;if(ready){const r=ready;return send(...r)}busy=true;say('m1','画像を作っています');await tick();try{const hi=fine(),md=hi?(mode===3?0:mode):3,c=hi?poster(mono,3000,3750,md):poster(mono),b=await new Promise(r=>c.toBlob(r,'image/jpeg',hi?.95:.93));free(c);ready=[b,hi?'こえがみ_高音質.jpg':'こえがみ.jpg'];busy=false;await send(...ready)}catch(e){console.error(e);say('m1','画像を作れませんでした',1)}busy=false};
 $('save-pdf').onclick=async()=>{if(!plan||busy)return;busy=true;say('m1','PDFを作っています');await tick();
  try{const S=600/25.4,L=(x,y,w,h)=>{const c=canvas(Math.round(w*S),Math.round(h*S)),k=c.getContext('2d');k.fillStyle='#fff';k.fillRect(0,0,c.width,c.height);k.translate(-x*S,-y*S);words(k,S);const o={w:c.width,h:c.height,data:rgbOf(c),x,y,mmw:w,mmh:h};free(c);return o};
- await save(await PC.pdf(plan,[L(27,6.4,137,19.6),L(50,284.4,110,4)]),fname('pdf'),'m1')}catch(e){console.error(e);say('m1','PDFを作れませんでした。「画像で保存」を試してください',1)}busy=false};
+ await save(await PC.pdf(plan,[L(27,6.4,137,19.6),L(50,284.4,110,4)],paper()),fname('pdf'),'m1')}catch(e){console.error(e);say('m1','PDFを作れませんでした。「画像で保存」を試してください',1)}busy=false};
 let heard=null;
 $('save-wav').onclick=async()=>{if(!heard)return;const p=heard.pcm,b=new DataView(new ArrayBuffer(44+p.length*2)),s=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));s(0,'RIFF');b.setUint32(4,36+p.length*2,true);s(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,heard.fs,true);b.setUint32(28,heard.fs*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);s(36,'data');b.setUint32(40,p.length*2,true);p.forEach((v,i)=>b.setInt16(44+i*2,v*32767,true));await save(new Blob([b],{type:'audio/wav'}),'こえがみ_写真から.wav','m2')};
 
@@ -383,13 +407,26 @@ const once=(el,ev,ms)=>new Promise((ok,no)=>{const t=setTimeout(()=>{off();no(ne
 const mmss=v=>Math.floor(v/60)+':'+(v%60).toFixed(1).padStart(4,'0');
 async function shotAt(s){mvNext=s;if(mvBusy)return;mvBusy=true;try{while(mvNext!==null&&mv){const q=Math.min(Math.max(0,mv.duration-.05),mvNext);mvNext=null;if(Math.abs(mv.currentTime-q)>.01){const w=once(mv,'seeked',8000);mv.currentTime=q;await w}frameIn(mv,mv.videoWidth,mv.videoHeight)}render()}finally{mvBusy=false}}
 function best(a){const F=PC.FS,B=F/10|0,n=a.length/B|0,e=new Float32Array(n+1);let m=0;for(let i=0;i<n;i++){let s=0;for(let j=0;j<B;j++)s+=a[i*B+j]**2;e[i+1]=e[i]+Math.sqrt(s/B)}const w=Math.min(n,secs()*10|0);let st=0,b=-1;for(let i=0;i+w<=n;i++)if(e[i+w]-e[i]>b+1e-6){b=e[i+w]-e[i];st=i}let p=st,c=-1;for(let i=st+2;i<st+w-3;i++){const v=e[i+3]-e[i-2];if(v>c){c=v;p=i}}return[st/10,p/10]}
-$('movie').onclick=ctxOf;
-$('movie').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;busy=true;player.stop();$('m0').hidden=false;say('m0','動画を開いています');await tick();
- try{if(f.size>4e8)throw new Error('big');if(mv){URL.revokeObjectURL(mv.src);mv.removeAttribute('src')}const v=mv=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(f);const w=once(v,'loadeddata',20000);v.load();v.play().then(()=>v.pause()).catch(()=>{});await w;v.pause();if(!v.videoWidth)throw new Error('novideo');
-  let a=null;try{a=await toMono(await f.arrayBuffer());let pk=0;for(const q of a)pk=Math.max(pk,Math.abs(q));if(pk<.003)a=null}catch(x){console.info('audio',String(x))}
-  if(!photoLook())setLook('grain');let mo=Math.min(1,v.duration/2),st=0;if(a){[st,mo]=best(a);put(a,f.name)}$('start').value=st;span();linked=true;$('moment').max=Math.max(.1,v.duration-.05).toFixed(2);$('moment').value=mo;$('mom').hidden=false;$('mom-t').textContent=mmss(mo);await shotAt(mo);
-  say('m0',a?'声がいちばん弾んだ所を選びました。下のつまみで変えられます':'写真は取り出せましたが、声を取り出せませんでした。「声を録音する」で入れてください',!a)}
- catch(x){console.error(x);say('m0',x.message==='big'?'動画が大きすぎます。写真アプリで短く切ってから選んでください':'この動画は開けませんでした。MP4かMOVで試してください',1)}busy=false};
+const prog=(p,s)=>{$('m0').hidden=$('bar').hidden=false;$('bar').firstElementChild.style.width=Math.round(p*100)+'%';say('m0',s+' '+Math.round(p*100)+'%')};
+const MAXV=1200;   // 長い動画は最初の20分まで
+// 音声だけを抜き、60秒ずつ解いて 16kHz にする
+async function soundOf(f,on){let k=null;try{k=await MP4.open(f)}catch(x){console.info('mp4',String(x))}
+ if(k){try{const F=await MP4.frames(f,k,MAXV,p=>on(p*.6,'声を取り出しています')),n=F.length,out=new Float32Array(Math.ceil(n*1024/k.rate*PC.FS)+8),step=Math.round(60*k.rate/1024);
+  for(let i=0;i<n;i+=step){const a=Math.max(0,i-3),b=Math.min(n,i+step),d=await toMono(await new Blob(F.slice(a,b)).arrayBuffer()),want=Math.round((b-i)*1024/k.rate*PC.FS),at=Math.round(i*1024/k.rate*PC.FS),sk=Math.max(0,d.length-want);out.set(d.subarray(sk,sk+Math.min(want,out.length-at)),at);on(.6+.25*b/n,'声を聴き取っています');await tick()}
+  return out}catch(x){console.info('aac',String(x))}}
+ if(f.size>4e8)return null;try{const u=new Uint8Array(f.size),r=f.stream().getReader();let o=0;for(;;){const{done,value}=await r.read();if(done)break;u.set(value,o);o+=value.length;on(o/f.size*.6,'動画を読み込んでいます')}on(.65,'声を聴き取っています');await tick();return await toMono(u.buffer)}catch(x){console.info('audio',String(x));return null}}
+$('movie').onclick=()=>{ctxOf();$('m0').hidden=false;say('m0','動画を選んでください。長い動画は、選んだあとiPhone側の準備に少し時間がかかります')};
+$('movie').addEventListener('cancel',()=>say('m0',''));
+$('movie').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;busy=true;player.stop();prog(0,'動画を開いています');await tick();let keep=null;try{keep=await navigator.wakeLock?.request('screen')}catch{}
+ try{if(mv){URL.revokeObjectURL(mv.src);mv.removeAttribute('src');mv=null}
+  let a=await soundOf(f,prog);if(a){let pk=0;for(const q of a)pk=Math.max(pk,Math.abs(q));if(pk<.003)a=null}
+  prog(.88,'写真になる瞬間を探しています');let v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(f);
+  try{const w=once(v,'loadeddata',20000);v.load();v.play().then(()=>v.pause()).catch(()=>{});await w;v.pause();if(!v.videoWidth)throw new Error('novideo')}catch(x){console.info('video',String(x.message||x));URL.revokeObjectURL(v.src);v=null}
+  if(!v&&!a)throw new Error('none');mv=v;if(v&&!photoLook())setLook('grain');
+  let mo=v?Math.min(1,v.duration/2):0,st=0;if(a){[st,mo]=best(a);put(a,f.name)}$('start').value=st;span();linked=true;$('mom').hidden=!v;
+  if(v){$('moment').max=Math.max(.1,v.duration-.05).toFixed(2);$('moment').value=mo;$('mom-t').textContent=mmss(mo);prog(.95,'写真を取り出しています');await shotAt(mo)}else render();prog(1,'できました');$('bar').hidden=true;
+  say('m0',v&&a?'声がいちばん弾んだ所を選びました。下のつまみで変えられます':v?'写真は取り出せましたが、声が見つかりませんでした。「声を録音する」で入れてください':'声は取り出せましたが、このブラウザでは映像を開けません。「写真からつくる」で写真を選ぶか、iPhoneのSafariで開いてください',!(v&&a))}
+ catch(x){console.error(x);$('bar').hidden=true;say('m0','この動画は開けませんでした。iPhoneならSafariで、ほかはMP4で試してください',1)}keep?.release?.().catch(()=>{});$('bar').hidden=true;busy=false};
 $('moment').oninput=()=>{const v=+$('moment').value;$('mom-t').textContent=mmss(v);if(linked&&!$('start').disabled){$('start').value=Math.max(0,v-secs()*.45);span()}shotAt(v).catch(x=>{console.error(x);say('m0','この瞬間は取り出せませんでした。少しずらしてください',1)})};
 
 // ---- 声を録る ----
